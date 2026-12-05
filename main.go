@@ -160,6 +160,63 @@ int add_track(const char *mountpoint, const char *file_path, guint32 mediatype) 
 	return 0;
 }
 
+Itdb_iTunesDB *db_open(const char *mountpoint) {
+	GError *err = NULL;
+	Itdb_iTunesDB *itdb = itdb_parse(mountpoint, &err);
+	if (!itdb && err) { g_printerr("parse failed: %s\n", err->message); g_error_free(err); }
+	return itdb;
+}
+
+int db_add_track(Itdb_iTunesDB *itdb, const char *file_path, guint32 mediatype) {
+	GError *err = NULL;
+	Itdb_Track *track = itdb_track_new();
+	track->mediatype = mediatype;
+	char *base = g_path_get_basename(file_path);
+	char *dot  = strrchr(base, '.');
+	if (dot) *dot = '\0';
+	track->title  = g_strdup(base);
+	track->artist = g_strdup("Unknown Artist");
+	track->album  = g_strdup("Unknown Album");
+	g_free(base);
+	if (mediatype == 0x00000004) {
+		track->skip_when_shuffling        = 0x01;
+		track->remember_playback_position = 0x01;
+		track->mark_unplayed              = 0x02;
+		track->flag4                      = 0x01;
+	}
+	itdb_track_add(itdb, track, -1);
+	if (!itdb_cp_track_to_ipod(track, (char *)file_path, &err)) {
+		if (err) { g_printerr("cp failed: %s\n", err->message); g_error_free(err); }
+		itdb_track_remove(track);
+		return -2;
+	}
+	Itdb_Playlist *mpl = itdb_playlist_mpl(itdb);
+	if (mpl) itdb_playlist_add_track(mpl, track, -1);
+	if (mediatype == 0x00000004) {
+		Itdb_Playlist *pod = itdb_playlist_podcasts(itdb);
+		if (!pod) {
+			pod = itdb_playlist_new("Podcasts", FALSE);
+			itdb_playlist_set_podcasts(pod);
+			itdb_playlist_add(itdb, pod, -1);
+		}
+		itdb_playlist_add_track(pod, track, -1);
+	}
+	return 0;
+}
+
+int db_write(Itdb_iTunesDB *itdb) {
+	GError *err = NULL;
+	if (!itdb_write(itdb, &err)) {
+		if (err) { g_printerr("write failed: %s\n", err->message); g_error_free(err); }
+		return -3;
+	}
+	return 0;
+}
+
+void db_close(Itdb_iTunesDB *itdb) {
+	if (itdb) itdb_free(itdb);
+}
+
 int delete_track_by_id(const char *mountpoint, int track_id) {
 	GError *err = NULL;
 	Itdb_iTunesDB *itdb = itdb_parse(mountpoint, &err);
@@ -273,6 +330,41 @@ int add_photo(const char *mountpoint, const char *file_path) {
 	}
 	itdb_photodb_free(db);
 	return 0;
+}
+
+Itdb_PhotoDB *photo_db_open(const char *mountpoint) {
+	GError *err = NULL;
+	Itdb_PhotoDB *db = itdb_photodb_parse(mountpoint, &err);
+	if (!db) {
+		if (err) { g_error_free(err); err = NULL; }
+		db = itdb_photodb_create(mountpoint);
+	}
+	return db;
+}
+
+int photo_db_add(Itdb_PhotoDB *db, const char *file_path) {
+	GError *err = NULL;
+	Itdb_Artwork *art = itdb_photodb_add_photo(db, file_path, -1, 0, &err);
+	if (!art) {
+		if (err) { g_printerr("add photo failed: %s\n", err->message); g_error_free(err); }
+		return -2;
+	}
+	Itdb_PhotoAlbum *album = itdb_photodb_photoalbum_by_name(db, NULL);
+	if (album) itdb_photodb_photoalbum_add_photo(db, album, art, -1);
+	return 0;
+}
+
+int photo_db_write(Itdb_PhotoDB *db) {
+	GError *err = NULL;
+	if (!itdb_photodb_write(db, &err)) {
+		if (err) { g_printerr("photo write failed: %s\n", err->message); g_error_free(err); }
+		return -3;
+	}
+	return 0;
+}
+
+void photo_db_close(Itdb_PhotoDB *db) {
+	if (db) itdb_photodb_free(db);
 }
 
 int delete_photo_by_id(const char *mountpoint, int photo_id) {
@@ -538,6 +630,61 @@ func doAddTrack(mp, path string) error {
 		return fmt.Errorf("code %d", int(ret))
 	}
 	return nil
+}
+
+func doAddBatch(mp string, paths []string, progress func(int), writing func()) []string {
+	cMp := C.CString(mp)
+	defer C.free(unsafe.Pointer(cMp))
+	var errs []string
+	added := 0
+	if currentMediaType == MediaPhotoLib {
+		db := C.photo_db_open(cMp)
+		if db == nil {
+			return []string{"could not open photo database"}
+		}
+		defer C.photo_db_close(db)
+		for i, p := range paths {
+			progress(i + 1)
+			cPath := C.CString(p)
+			ret := C.photo_db_add(db, cPath)
+			C.free(unsafe.Pointer(cPath))
+			if ret != 0 {
+				errs = append(errs, fmt.Sprintf("%s: code %d", filepath.Base(p), int(ret)))
+				continue
+			}
+			added++
+		}
+		if added > 0 {
+			writing()
+			if ret := C.photo_db_write(db); ret != 0 {
+				errs = append(errs, fmt.Sprintf("photo database write: code %d", int(ret)))
+			}
+		}
+		return errs
+	}
+	db := C.db_open(cMp)
+	if db == nil {
+		return []string{"could not open iTunesDB"}
+	}
+	defer C.db_close(db)
+	for i, p := range paths {
+		progress(i + 1)
+		cPath := C.CString(p)
+		ret := C.db_add_track(db, cPath, C.guint32(currentMediaType))
+		C.free(unsafe.Pointer(cPath))
+		if ret != 0 {
+			errs = append(errs, fmt.Sprintf("%s: code %d", filepath.Base(p), int(ret)))
+			continue
+		}
+		added++
+	}
+	if added > 0 {
+		writing()
+		if ret := C.db_write(db); ret != 0 {
+			errs = append(errs, fmt.Sprintf("iTunesDB write: code %d", int(ret)))
+		}
+	}
+	return errs
 }
 
 func doDeleteTrack(mp string, id int) error {

@@ -217,18 +217,17 @@ func buildInterface(w fyne.Window) {
 		}
 	}
 
-	runBatch := func(mp string, paths []string, op string, fn func(string) error) {
+	runBatch := func(mp string, paths []string, op string) {
 		total := len(paths)
-		var errs []string
-		for i, p := range paths {
-			idx := i + 1
+		errs := doAddBatch(mp, paths, func(idx int) {
 			fyne.Do(func() {
 				progressLabel.SetText(fmt.Sprintf("%s %d/%d", op, idx, total))
 			})
-			if err := fn(p); err != nil {
-				errs = append(errs, fmt.Sprintf("%s: %v", filepath.Base(p), err))
-			}
-		}
+		}, func() {
+			fyne.Do(func() {
+				progressLabel.SetText("Writing database...")
+			})
+		})
 		go refreshStorage(mp)
 		refreshTracks(mp)
 		fyne.Do(func() {
@@ -287,9 +286,7 @@ func buildInterface(w fyne.Window) {
 			defer uc.Close()
 			path := uc.URI().Path()
 			setBusy(true)
-			go runBatch(mp, []string{path}, "Copying", func(p string) error {
-				return doAddCurrent(mp, p)
-			})
+			go runBatch(mp, []string{path}, "Copying")
 		}, w)
 		fd.SetFilter(storage.NewExtensionFileFilter(mt.Exts))
 		fd.Show()
@@ -326,9 +323,7 @@ func buildInterface(w fyne.Window) {
 						return
 					}
 					setBusy(true)
-					go runBatch(mp, paths, "Copying", func(p string) error {
-						return doAddCurrent(mp, p)
-					})
+					go runBatch(mp, paths, "Copying")
 				}, w)
 		}, w)
 		fd.Show()
