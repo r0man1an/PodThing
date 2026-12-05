@@ -8,6 +8,11 @@ You can easelly add/remove podcasts, songs, photos and videos and see useful inf
 - **GUI toolkit:** [Fyne](https://fyne.io/)
 - **Underlying library:** [libgpod](https://www.gnu.org/software/libgpod/)
 
+### To-Do'S
+- [ ] Better C memory handling
+- [ ] Faster device discovery
+- [ ] macOS version
+
 > **Disclaimer:** This project is not affiliated with, associated with, endorsed by, or sponsored by Apple Inc. iPod is a registered trademark of Apple Inc. This software is an independent tool for managing iPod-compatible devices using open-source libraries.
 
 **Warranty Disclaimer:** I am not responsible for bricked devices, data loss, or any other issues. This tool is distributed without any warranty, use at your own risk.
