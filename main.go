@@ -15,6 +15,9 @@ typedef struct {
 	guint64 capacity;
 	int     track_count;
 	int     connected;
+	int     video;
+	int     photo;
+	int     podcast;
 } DeviceInfo;
 
 typedef struct {
@@ -45,6 +48,11 @@ DeviceInfo get_device_info(const char *mountpoint) {
 	info.track_count = itdb_tracks_number(itdb);
 	Itdb_Device *dev = itdb->device;
 	if (dev) {
+
+	info.video    = itdb_device_supports_video(dev);
+	info.photo    = itdb_device_supports_photo(dev);
+	info.podcast  = itdb_device_supports_podcast(dev);
+
 		const Itdb_IpodInfo *ipod_info = itdb_device_get_ipod_info(dev);
 		if (ipod_info) {
 			info.model    = g_strdup(itdb_info_get_ipod_model_name_string(ipod_info->ipod_model));
@@ -338,6 +346,9 @@ type DeviceInfo struct {
 	UsedGB     float64
 	FreeGB     float64
 	TrackCount int
+	Video      bool
+	Photo      bool
+	Podcast    bool
 }
 
 type MediaTypeInfo struct {
@@ -455,6 +466,9 @@ func fetchDeviceInfo(mp string) DeviceInfo {
 		UsedGB:     usedGB,
 		FreeGB:     freeGB,
 		TrackCount: int(raw.track_count),
+		Video:      raw.video != 0,
+		Photo:      raw.photo != 0,
+		Podcast:    raw.podcast != 0,
 	}
 }
 

@@ -185,6 +185,21 @@ func buildInterface(w fyne.Window) {
 	)
 	mediaTypeDropdown.Selected = "Music/Songs"
 
+	applyCapabilities := func(info DeviceInfo) {
+		var opts []string
+		for _, mt := range mediaTypes {
+			if info.Connected &&
+				((mt.Value == MediaVideo && !info.Video) ||
+					(mt.Value == MediaPhotoLib && !info.Photo) ||
+					(mt.Value == MediaPodcast && !info.Podcast)) {
+				continue
+			}
+			opts = append(opts, mt.Name)
+		}
+		mediaTypeDropdown.SetOptions(opts)
+		mediaTypeDropdown.SetSelected("Music/Songs")
+	}
+
 	setBusy := func(b bool) {
 		if b {
 			addBtn.Disable()
@@ -236,6 +251,7 @@ func buildInterface(w fyne.Window) {
 			mu.Unlock()
 			info := fetchDeviceInfo(mp)
 			updateDeviceUI(info)
+			applyCapabilities(info)
 			if info.Connected {
 				toggleBtn.SetText("Disconnect")
 				setBusy(true)
@@ -249,6 +265,7 @@ func buildInterface(w fyne.Window) {
 			currentMountpoint = ""
 			mu.Unlock()
 			updateDeviceUI(DeviceInfo{})
+			applyCapabilities(DeviceInfo{})
 			go refreshTracks("")
 			toggleBtn.SetText("Connect")
 		}
@@ -436,6 +453,7 @@ func buildInterface(w fyne.Window) {
 			currentMountpoint = mp
 			mu.Unlock()
 			updateDeviceUI(info)
+			applyCapabilities(info)
 			toggleBtn.SetText("Disconnect")
 			setBusy(true)
 		})
