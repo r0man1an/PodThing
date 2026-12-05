@@ -11,6 +11,7 @@ You can easelly add/remove podcasts, songs, photos and videos and see useful inf
 ### To-Do'S
 - [ ] Better C memory handling
 - [ ] Faster device discovery
+- [ ] Sidebar revamp with more useful infos
 - [ ] macOS version
 
 > **Disclaimer:** This project is not affiliated with, associated with, endorsed by, or sponsored by Apple Inc. iPod is a registered trademark of Apple Inc. This software is an independent tool for managing iPod-compatible devices using open-source libraries.
