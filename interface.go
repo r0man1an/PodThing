@@ -46,7 +46,9 @@ func (r *ratioLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 func buildInterface(w fyne.Window) {
 	statusLabel  := widget.NewLabel("○ Disconnected")
 	statusLabel.TextStyle = fyne.TextStyle{Bold: true}
-	modelVal     := widget.NewLabel("-")
+	genVal       := widget.NewLabel("-")
+	firmwareVal  := widget.NewLabel("-")
+	serialVal    := widget.NewLabel("-")
 	guidVal      := widget.NewLabel("-")
 	capacityVal  := widget.NewLabel("-")
 	usedVal      := widget.NewLabel("-")
@@ -57,7 +59,9 @@ func buildInterface(w fyne.Window) {
 	updateDeviceUI := func(info DeviceInfo) {
 		if !info.Connected {
 			statusLabel.SetText("○ Disconnected")
-			modelVal.SetText("-")
+			genVal.SetText("-")
+			firmwareVal.SetText("-")
+			serialVal.SetText("-")
 			guidVal.SetText("-")
 			capacityVal.SetText("-")
 			usedVal.SetText("-")
@@ -66,7 +70,9 @@ func buildInterface(w fyne.Window) {
 			return
 		}
 		statusLabel.SetText("● Connected")
-		modelVal.SetText(info.Model)
+		genVal.SetText(info.Generation)
+		firmwareVal.SetText(info.Firmware)
+		serialVal.SetText(info.Serial)
 		guidVal.SetText(fmt.Sprintf("%s", info.GUID))
 		capacityVal.SetText(fmt.Sprintf("%.1f GB", info.CapacityGB))
 		usedVal.SetText(fmt.Sprintf("%.1f GB", info.UsedGB))
@@ -404,7 +410,9 @@ func buildInterface(w fyne.Window) {
 	})
 
 	infoForm := container.New(layout.NewFormLayout(),
-		widget.NewLabel("Model"),    modelVal,
+		widget.NewLabel("Gen"),      genVal,
+		widget.NewLabel("Firmware"), firmwareVal,
+		widget.NewLabel("Serial"),   serialVal,
 		widget.NewLabel("GUID"),     guidVal,
 		widget.NewLabel("Capacity"), capacityVal,
 		widget.NewLabel("Used"),     usedVal,

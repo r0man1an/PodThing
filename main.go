@@ -18,6 +18,9 @@ typedef struct {
 	int     video;
 	int     photo;
 	int     podcast;
+	char   *generation;
+	char   *firmware;
+	char   *serial;
 } DeviceInfo;
 
 typedef struct {
@@ -56,10 +59,13 @@ DeviceInfo get_device_info(const char *mountpoint) {
 		const Itdb_IpodInfo *ipod_info = itdb_device_get_ipod_info(dev);
 		if (ipod_info) {
 			info.model    = g_strdup(itdb_info_get_ipod_model_name_string(ipod_info->ipod_model));
+			info.generation = g_strdup(itdb_info_get_ipod_generation_string(ipod_info->ipod_generation));
 			info.capacity = (guint64)(ipod_info->capacity * 1024 * 1024 * 1024);
 		}
 		info.guid     = g_strdup(itdb_device_get_sysinfo(dev, "FirewireGuid"));
 		info.modelnum = g_strdup(itdb_device_get_sysinfo(dev, "ModelNumStr"));
+		info.firmware = itdb_device_get_sysinfo(dev, "visibleBuildID");
+		info.serial   = itdb_device_get_sysinfo(dev, "pszSerialNumber");
 #ifdef ITDB_DEVICE_GET_STORAGE_INFO
 		double cap_bytes = 0, free_bytes = 0;
 		itdb_device_get_storage_info(dev, &cap_bytes, &free_bytes);
@@ -75,6 +81,9 @@ void free_device_info(DeviceInfo *info) {
 	if (info->model)    g_free(info->model);
 	if (info->guid)     g_free(info->guid);
 	if (info->modelnum) g_free(info->modelnum);
+	if (info->generation) g_free(info->generation);
+	if (info->firmware)   g_free(info->firmware);
+	if (info->serial)     g_free(info->serial);
 }
 
 TrackInfo *get_tracks_info(const char *mountpoint, int *out_count) {
@@ -441,6 +450,9 @@ type DeviceInfo struct {
 	Video      bool
 	Photo      bool
 	Podcast    bool
+	Generation string
+	Firmware   string
+	Serial     string
 }
 
 type MediaTypeInfo struct {
@@ -561,6 +573,9 @@ func fetchDeviceInfo(mp string) DeviceInfo {
 		Video:      raw.video != 0,
 		Photo:      raw.photo != 0,
 		Podcast:    raw.podcast != 0,
+		Generation: strOr(raw.generation, "Unknown"),
+		Firmware:   strOr(raw.firmware, "-"),
+		Serial:     strOr(raw.serial, "-"),
 	}
 }
 
