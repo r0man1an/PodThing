@@ -407,6 +407,7 @@ int delete_photo_by_id(const char *mountpoint, int photo_id) {
 import "C"
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"os/user"
@@ -469,6 +470,7 @@ var (
 	filteredIndices   []int
 	selected          = make(map[int]bool)
 	currentMediaType  uint32 = MediaMusic
+	demoMode          bool
 
 	mediaTypes = []MediaTypeInfo{
 		{Name: "Music/Songs", Label: "Songs", Value: MediaMusic, Exts: []string{".mp3", ".aac", ".m4a", ".flac", ".ogg", ".wav"}},
@@ -561,7 +563,7 @@ func fetchDeviceInfo(mp string) DeviceInfo {
 	if C.has_storage_info() == 1 {
 		capGB = float64(raw.capacity) / (1024 * 1024 * 1024)
 	}
-	return DeviceInfo{
+	info := DeviceInfo{
 		Connected:  true,
 		Model:      strOr(raw.model, "Unknown"),
 		GUID:       strOr(raw.guid, "-"),
@@ -577,6 +579,11 @@ func fetchDeviceInfo(mp string) DeviceInfo {
 		Firmware:   strOr(raw.firmware, "-"),
 		Serial:     strOr(raw.serial, "-"),
 	}
+	if demoMode {
+		info.Serial = "DEMO"
+		info.GUID   = "DEMO"
+	}
+	return info
 }
 
 func fetchTracksInfo(mp string) []TrackInfo {
@@ -759,6 +766,8 @@ func countByMediaType(tracks []TrackInfo, mediaType uint32) int {
 }
 
 func main() {
+	flag.BoolVar(&demoMode, "demo", false, "hide serial number and GUID")
+	flag.Parse()
 	a := app.NewWithID("com.fcnst.podthing")
 	app.SetMetadata(fyne.AppMetadata{
 		ID:         "com.fcnst.podthing",
