@@ -1,5 +1,11 @@
 ## PodThing
 
+
+<img width="585" height="383" alt="Screenshot From 2026-12-11 01-04-33" src="https://github.com/user-attachments/assets/dc0b5846-e8b1-4df0-b1e1-123c3e2aab12" />
+
+
+
+
 **PodThing** lets you manage your pre-iOS iPod (Classic, Nano, Mini and Shuffle) on Linux without the need for proprietary software. 
 You can easelly add/remove podcasts, songs, photos and videos and see useful information about your iPod such as the model, storage and the number of different media types on the device.
 
