@@ -1,8 +1,8 @@
 ## PodThing
 
-
+<p align="center">
 <img width="585" height="383" alt="Screenshot From 2026-12-11 01-04-33" src="https://github.com/user-attachments/assets/dc0b5846-e8b1-4df0-b1e1-123c3e2aab12" />
-
+</p>p
 
 
 
